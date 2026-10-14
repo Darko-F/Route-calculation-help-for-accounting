@@ -174,7 +174,7 @@
     <div class="col-lg-7">
       <div class="card shadow-sm mb-4">
         <div class="card-header bg-white d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">MOD_TRANSPORT_ACCOUNTING_CALCULATOR_MAP</h2><span class="badge text-bg-light">MOD_TRANSPORT_ACCOUNTING_CALCULATOR_DRIVING_ROUTE</span></div>
-        <div class="card-body"><div id="map"></div><div class="small text-muted mt-2"><span>MOD_TRANSPORT_ACCOUNTING_CALCULATOR_SLOVENIA_BOUNDARY_CREDIT</span> <a href="https://www.e-prostor.gov.si/en/access-to-geodetic-data/" target="_blank" rel="noopener">GURS</a>, 24. 11. 2025 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div></div>
+        <div class="card-body"><div id="map"></div></div>
       </div>
       <div class="mt-3">
         <div class="card border p-3 mb-4">
@@ -409,6 +409,7 @@ let currentPaymentStatus = 'unpaid';
 let currentAdvanceDocument = null;
 let activeDraftRef = '';
 let activeCustomerId = 0;
+let customerCodeRequest = 0;
 let savedCustomers = [];
 let customerPickerCustomers = [];
 let customerPickerPage = 1;
@@ -570,9 +571,11 @@ window.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('customerCode')?.addEventListener('input', event => {
       event.currentTarget.dataset.generatedFromVat = '0';
+      event.currentTarget.dataset.generatedSequence = '0';
       event.currentTarget.dataset.manuallyEdited = '1';
     });
     document.getElementById('customerVatId')?.addEventListener('input', syncCustomerCodeFromVatId);
+    generateNextCustomerCode().catch(error => showDatabaseStatus(error.message, 'danger'));
     document.getElementById('returnTrip')?.addEventListener('change', markRouteCalculationStale);
     document.getElementById('additionalCostMode')?.addEventListener('change', markRouteCalculationStale);
     setTimeout(() => ensureSavedCustomersLoaded().catch(() => {}), 500);
@@ -1319,6 +1322,8 @@ function getCustomerPayload() {
   return {
     customer_id: activeCustomerId,
     customer_code: customerCode,
+    customer_code_auto: !activeCustomerId && customerCodeInput?.dataset.manuallyEdited !== '1'
+      && !buildCustomerCodeFromVatId() && (!customerCode || customerCodeInput?.dataset.generatedSequence === '1'),
     customer_name: customerName,
     customer_address: (document.getElementById('customerAddress')?.value || '').trim(),
     customer_postcode: (document.getElementById('customerPostcode')?.value || '').trim(),
@@ -1335,6 +1340,26 @@ function buildCustomerCodeFromVatId() {
   return (document.getElementById('customerVatId')?.value || '').replace(/\D+/g, '').slice(0, 64);
 }
 
+async function generateNextCustomerCode() {
+  const input = document.getElementById('customerCode');
+  if (!input || activeCustomerId || input.dataset.manuallyEdited === '1' || buildCustomerCodeFromVatId()) return;
+  if (input.value.trim() && input.dataset.generatedSequence !== '1') return;
+  const request = ++customerCodeRequest;
+  const data = await postJoomlaAjax('nextCustomerCode', {});
+  // Do not overwrite VAT input, manual edits or a saved customer loaded during the request.
+  if (request !== customerCodeRequest || activeCustomerId || input.dataset.manuallyEdited === '1'
+      || buildCustomerCodeFromVatId() || (input.value.trim() && input.dataset.generatedSequence !== '1')) return;
+  input.value = data.customer_code;
+  input.dataset.generatedSequence = '1';
+  input.dataset.generatedFromVat = '0';
+  input.dataset.generatedVatCode = '';
+}
+
+function applySavedCustomerCode(customer) {
+  const input = document.getElementById('customerCode');
+  if (input && typeof customer?.customer_code === 'string') input.value = customer.customer_code;
+}
+
 function syncCustomerCodeFromVatId() {
   const customerCodeInput = document.getElementById('customerCode');
   if (!customerCodeInput) return;
@@ -1342,10 +1367,13 @@ function syncCustomerCodeFromVatId() {
   const generatedCode = buildCustomerCodeFromVatId();
   const currentCode = customerCodeInput.value.trim();
   const previousGeneratedCode = customerCodeInput.dataset.generatedVatCode || '';
-  if (!currentCode || (customerCodeInput.dataset.generatedFromVat === '1' && currentCode === previousGeneratedCode)) {
+  if (!currentCode || customerCodeInput.dataset.generatedSequence === '1'
+      || (customerCodeInput.dataset.generatedFromVat === '1' && currentCode === previousGeneratedCode)) {
     customerCodeInput.value = generatedCode;
+    customerCodeInput.dataset.generatedSequence = '0';
     customerCodeInput.dataset.generatedFromVat = generatedCode ? '1' : '0';
     customerCodeInput.dataset.generatedVatCode = generatedCode;
+    if (!generatedCode) generateNextCustomerCode().catch(error => showDatabaseStatus(error.message, 'danger'));
   }
 }
 
@@ -1356,6 +1384,7 @@ async function saveCustomerDetails() {
     showDatabaseStatus('Saving customer details...', 'warning');
     const data = await postJoomlaAjax('saveCustomer', payload);
     activeCustomerId = Number(data?.customer?.id || 0);
+    applySavedCustomerCode(data?.customer);
     showDatabaseStatus(t('Customer details saved for') + ' ' + payload.customer_name + '.', 'success');
     savedCustomers = [];
     await ensureSavedCustomersLoaded();
@@ -1568,7 +1597,9 @@ function clearCurrentCustomerForm() {
     customerCode.dataset.generatedFromVat = '0';
     customerCode.dataset.generatedVatCode = '';
     customerCode.dataset.manuallyEdited = '0';
+    customerCode.dataset.generatedSequence = '0';
   }
+  generateNextCustomerCode().catch(error => showDatabaseStatus(error.message, 'danger'));
   const historyEl = document.getElementById('invoiceHistory');
   if (historyEl) historyEl.textContent = '';
 }
@@ -1677,6 +1708,7 @@ async function saveInvoiceHistory(documentType = 'invoice', sourceDocumentId = 0
     const data = await postJoomlaAjax('saveInvoice', payload);
     const savedInvoice = data?.invoice || null;
     activeCustomerId = Number(savedInvoice?.customer_id || activeCustomerId || 0);
+    applySavedCustomerCode(savedInvoice);
     if (savedInvoice?.invoice_number) {
       invoiceNumberInput.value = savedInvoice.invoice_number;
       invoiceNumberInput.dataset.generated = '0';
@@ -1723,6 +1755,7 @@ async function updateLoadedInvoice() {
     if (!updatedInvoice) throw new Error(t('Invoice update failed.'));
 
     activeCustomerId = Number(updatedInvoice.customer_id || activeCustomerId || 0);
+    applySavedCustomerCode(updatedInvoice);
     currentDocumentType = 'invoice';
     currentDocumentId = Number(data.invoice_id || editableInvoiceId);
     setEditableInvoice(currentDocumentId, currentDocumentType);
@@ -1804,6 +1837,7 @@ async function addCurrentServiceToDraft() {
     showDatabaseStatus('Adding service to draft invoice...', 'warning');
     const data = await postJoomlaAjax('addDraftLine', payload);
     activeCustomerId = Number(data?.customer_id || activeCustomerId || 0);
+    applySavedCustomerCode(data);
     renderDraftLines(data.draft_lines || []);
     resetCurrentServiceAfterDraftAdd();
     showDatabaseStatus('Service added to draft invoice.', 'success');

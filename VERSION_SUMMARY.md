@@ -1,5 +1,16 @@
 # Version Summary
 
+## Transport Accounting 2.1.1 — 14 October 2026
+
+- Added automatic customer codes beginning at `TUV000001`, selecting the number after the highest existing TUV code in the application database. Saved codes are checked again and concurrent insert collisions are retried.
+- Preserved VAT-derived codes and manual edits; clearing VAT on a new customer restores a sequential suggestion. Delayed requests cannot overwrite VAT input, manual changes or loaded customers.
+- Synchronized assigned codes with the form, saved invoices and draft payloads. Customers held only in Minimax are outside the duplicate check.
+- Updated English and Slovenian customer-code help and added eight JavaScript regression tests.
+- Removed the GURS attribution line beneath the map. Source/license credits remain in the data assets and THIRD_PARTY_NOTICES.md.
+- Package, module and component: 2.1.1. Unchanged installer update-key plugin: 2.0.0. Updated the installation ZIP and update-feed checksum.
+- JavaScript tests, XML manifest parsing and archive integrity checks pass. PHP runtime checks could not run because PHP is unavailable locally; live Joomla/Minimax verification remains pending.
+
+
 ## Transport Accounting 2.1.0 — 9 September 2026
 
 - Added received advances with a saved account/VAT snapshot for each payment; configurable DDV defaults to 9.5%. Installation adds the nullable `advance_json` column without reclassifying existing payments.
