@@ -2,6 +2,12 @@
 
 Transport Accounting is a Joomla 6 site module for taxi and passenger transfer invoicing. It calculates route distance, estimates the split between the country of origin and foreign countries, prepares invoice text, and exports invoice data for PDF and accounting programs such as Minimax through XML workflows.
 
+## Version 2.1.3 — Keep entered country km
+
+The country VAT split has a new, unchecked-by-default **Keep entered country km** checkbox. When checked, recalculating keeps each country's km exactly as entered instead of adjusting the remaining km to the route total, and the total route becomes the sum of the country km.
+
+Install [the combined 2.1.3 package](downloads/pkg_transport_accounting_v2.1.3.zip) over an existing Transport Accounting 2.x installation. Package/module/component are 2.1.3; the unchanged update-key plugin is 2.0.0. See [release notes](VERSION_SUMMARY.md) and [HTML documentation](transport-accounting/documentation.html). PHP syntax checks and JavaScript tests pass. Live Joomla verification remains pending.
+
 ## Version 2.1.2 — Security fix for frontend data access
 
 Frontend AJAX requests now require a logged-in Joomla user whose access levels include a published site Transport Accounting module, in addition to a valid session token. In 2.1.1 and earlier, guests could read, change and delete customers, invoices and draft lines through `com_ajax`. All 2.x installations should update. Staff who already see the module keep working without configuration changes; keep every module instance restricted to staff access levels.
@@ -109,7 +115,7 @@ For a new installation, install the combined suite ZIP package in Joomla:
 
 1. Go to Joomla Administrator.
 2. Open System -> Install -> Extensions.
-3. Upload `pkg_transport_accounting_v2.1.2.zip`.
+3. Upload `pkg_transport_accounting_v2.1.3.zip`.
 4. Open Content -> Site Modules.
 5. Create or open Transport Accounting.
 6. Open Components -> Transport Accounting -> Options, then enter the shared settings. Each module can independently choose global or module settings for Google Maps, company/PDF, and countries. Minimax can use only global settings or layer optional module overrides over them.
