@@ -1,5 +1,13 @@
 # Version Summary
 
+## Transport Accounting 2.1.2 — 16 December 2026
+
+- Security: frontend AJAX methods previously checked only the Joomla session token, which guests also hold, so unauthenticated visitors could list, read, create, update and delete customers, invoices and draft lines through `com_ajax`. Every method now also requires a logged-in user whose view levels include the access level of a published site `mod_transport_accounting` instance. Refused requests return HTTP 403.
+- Updated the security and requirements sections of the HTML documentation.
+- Package, module and component: 2.1.2. Unchanged installer update-key plugin: 2.0.0. Updated the installation ZIP and update-feed checksum.
+- PHP syntax checks (PHP 8.3 container), a stubbed authorization test and JavaScript tests pass. Live Joomla verification remains pending.
+
+
 ## Transport Accounting 2.1.1 — 14 October 2026
 
 - Added automatic customer codes beginning at `TUV000001`, selecting the number after the highest existing TUV code in the application database. Saved codes are checked again and concurrent insert collisions are retried.

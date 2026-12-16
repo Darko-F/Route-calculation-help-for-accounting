@@ -21,7 +21,7 @@ class TransportAccountingHelper
 {
     public function nextCustomerCodeAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         self::ensureCustomerAddressColumn();
 
         return ['customer_code' => self::nextCustomerCode()];
@@ -45,7 +45,7 @@ class TransportAccountingHelper
 
     public function saveCustomerAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $customer = self::saveCustomer($payload);
 
@@ -54,7 +54,7 @@ class TransportAccountingHelper
 
     public function saveInvoiceAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $customerPayload = is_array($payload['customer'] ?? null) ? $payload['customer'] : [];
         $documentType = ($payload['document_type'] ?? '') === 'proforma' ? 'proforma' : 'invoice';
@@ -206,7 +206,7 @@ class TransportAccountingHelper
 
     public function updateInvoiceAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $invoiceId = max(0, (int) ($payload['invoice_id'] ?? 0));
 
@@ -311,7 +311,7 @@ class TransportAccountingHelper
 
     public function nextInvoiceNumberAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $year = (int) ($payload['year'] ?? Factory::getDate()->format('Y'));
         $documentType = ($payload['document_type'] ?? '') === 'proforma' ? 'proforma' : 'invoice';
@@ -327,7 +327,7 @@ class TransportAccountingHelper
 
     public function addDraftLineAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $customerPayload = is_array($payload['customer'] ?? null) ? $payload['customer'] : [];
         $data = is_array($payload['calculated_data'] ?? null) ? $payload['calculated_data'] : [];
@@ -387,7 +387,7 @@ class TransportAccountingHelper
 
     public function listDraftLinesAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $customerId = max(0, (int) ($payload['customer_id'] ?? 0));
         $projectRef = trim((string) ($payload['project_ref'] ?? ''));
@@ -401,7 +401,7 @@ class TransportAccountingHelper
 
     public function deleteDraftLineAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $id = (int) ($payload['id'] ?? 0);
 
@@ -421,7 +421,7 @@ class TransportAccountingHelper
 
     public function clearDraftLinesAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $customerId = max(0, (int) ($payload['customer_id'] ?? 0));
         $projectRef = trim((string) ($payload['project_ref'] ?? ''));
@@ -443,7 +443,7 @@ class TransportAccountingHelper
 
     public function loadCustomerAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $customerId = max(0, (int) ($payload['customer_id'] ?? 0));
 
@@ -474,7 +474,7 @@ class TransportAccountingHelper
 
     public function listCustomersAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $search = trim((string) ($payload['query'] ?? ''));
         $paginate = !empty($payload['paginate']);
@@ -520,7 +520,7 @@ class TransportAccountingHelper
 
     public function deleteCustomerAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $customerId = max(0, (int) ($payload['customer_id'] ?? 0));
 
@@ -544,7 +544,7 @@ class TransportAccountingHelper
 
     public function listInvoicesAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         $payload = self::payload();
         $customerId = max(0, (int) ($payload['customer_id'] ?? 0));
         $allCustomers = !empty($payload['all_customers']);
@@ -655,7 +655,7 @@ class TransportAccountingHelper
 
     public function deleteInvoiceAjax()
     {
-        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.');
+        self::authorize();
         throw new RuntimeException('Invoice and pro forma deletion is available only in the Transport Accounting administrator component.');
     }
 
@@ -1128,6 +1128,39 @@ class TransportAccountingHelper
         }
 
         $ensured = true;
+    }
+
+    /**
+     * com_ajax calls these methods directly, bypassing the module's access
+     * level, and guests have a valid session token too. Require a logged-in
+     * user who may view a published site instance of this module.
+     */
+    private static function authorize(): void
+    {
+        Session::checkToken('post') or throw new RuntimeException('Invalid Joomla session token.', 403);
+
+        $user = Factory::getApplication()->getIdentity();
+        if (!$user || $user->guest || (int) $user->id < 1) {
+            throw new RuntimeException('You must be logged in to use Transport Accounting.', 403);
+        }
+
+        $levels = array_values(array_unique(array_map('intval', $user->getAuthorisedViewLevels())));
+        if (!$levels) {
+            throw new RuntimeException('You are not authorised to use Transport Accounting.', 403);
+        }
+
+        $db = self::db();
+        $query = $db->getQuery(true)
+            ->select('COUNT(*)')
+            ->from($db->quoteName('#__modules'))
+            ->where($db->quoteName('module') . ' = ' . $db->quote('mod_transport_accounting'))
+            ->where($db->quoteName('client_id') . ' = 0')
+            ->where($db->quoteName('published') . ' = 1')
+            ->whereIn($db->quoteName('access'), $levels);
+
+        if ((int) $db->setQuery($query)->loadResult() < 1) {
+            throw new RuntimeException('You are not authorised to use Transport Accounting.', 403);
+        }
     }
 
     private static function payload(): array

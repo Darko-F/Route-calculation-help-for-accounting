@@ -1,10 +1,10 @@
 <header class="bg-dark text-white py-5 border-bottom border-primary border-4">
 <div class="container-xl">
 <div class="row align-items-center g-4">
-<div class="col-lg-9"><span class="badge text-bg-primary mb-3">Suite 2.1.1</span>
+<div class="col-lg-9"><span class="badge text-bg-primary mb-3">Suite 2.1.2</span>
 <h1 class="display-5 fw-bold">Transport Accounting – Route, Country VAT &amp; Invoice Calculator</h1>
 <p class="lead mb-2">Installation, configuration, daily use, administration, updates and technical reference</p>
-<p class="text-white-50 mb-0">Joomla 6 extension suite · Module 2.1.1 · Component 2.1.1 · Update-key plugin 2.0.0</p>
+<p class="text-white-50 mb-0">Joomla 6 extension suite · Module 2.1.2 · Component 2.1.2 · Update-key plugin 2.0.0</p>
 </div>
 <div class="col-lg-3 text-lg-end no-print"><button class="btn btn-outline-light" type="button">Print / Save as PDF</button></div>
 </div>
@@ -85,7 +85,7 @@
 </tr>
 <tr>
 <th>Joomla user access</th>
-<td>A restricted frontend menu/module access level is strongly recommended. Administrator users need component ACL rights appropriate to their work.</td>
+<td>A restricted frontend menu/module access level is required: frontend data requests are allowed only for logged-in users who hold the access level of a published Transport Accounting module (2.1.2 and later). Administrator users need component ACL rights appropriate to their work.</td>
 </tr>
 </tbody>
 </table>
@@ -98,7 +98,7 @@
 <ol class="list-group list-group-numbered mb-4">
 <li class="list-group-item">Back up the Joomla files and database.</li>
 <li class="list-group-item">In Joomla Administrator open <strong>System → Install → Extensions</strong>.</li>
-<li class="list-group-item">Upload <a href="https://shop.topoweryou.com/joomla-extensions/route-calculation-help-accounting"><code>pkg_transport_accounting_v2.1.1.zip</code></a>. Use the combined package ZIP, not an enclosed individual extension ZIP.</li>
+<li class="list-group-item">Upload <a href="https://shop.topoweryou.com/joomla-extensions/route-calculation-help-accounting"><code>pkg_transport_accounting_v2.1.2.zip</code></a>. Use the combined package ZIP, not an enclosed individual extension ZIP.</li>
 <li class="list-group-item">Open <strong>Components → Transport Accounting → Options</strong> and configure the shared settings.</li>
 <li class="list-group-item">Open <strong>Content → Site Modules</strong>, create or open <em>Transport Accounting</em>, assign a position and restricted access level, then publish it on the intended menu item.</li>
 <li class="list-group-item">If subscribed to updates, enable and configure the installer update-key plugin.</li>
@@ -409,7 +409,7 @@
 <div class="card h-100 border-danger">
 <div class="card-body">
 <h3 class="h5 text-danger">Restrict frontend access</h3>
-<p class="mb-0">Frontend AJAX writes validate Joomla session tokens, but the calculator is a staff application. Apply a Joomla Registered/Special/custom access level to both its menu item and module. Do not publish it to Guest/Public users.</p>
+<p class="mb-0">The calculator is a staff application. Apply a Joomla Registered/Special/custom access level to both its menu item and module, and do not publish any instance to Guest/Public users. Since 2.1.2, frontend AJAX requests require a valid session token and a logged-in user whose access levels include a published site Transport Accounting module; any such instance grants access to customer and invoice data, so keep every instance restricted.</p>
 </div>
 </div>
 </div>
@@ -599,14 +599,12 @@
 <section id="changelog" class="doc-section mb-5">
 <h2 class="border-bottom pb-2">16. Current release notes</h2>
 <div class="card shadow-sm">
-<div class="card-header d-flex justify-content-between"><strong>package 2.1.1 — 14 October 2026</strong><span class="badge text-bg-success">Current</span></div>
+<div class="card-header d-flex justify-content-between"><strong>package 2.1.2 — 16 December 2026</strong><span class="badge text-bg-danger">Security update</span></div>
 <div class="card-body"><ul class="mb-0">
-<li>New customers receive sequential TUV codes checked against saved application customers, with another check and collision retries when saving.</li>
-<li>VAT input replaces automatic codes with VAT digits. Manual edits and loaded customers are protected from delayed suggestions.</li>
-<li>Assigned codes are reflected in the form, invoice and draft data; English and Slovenian help text is updated.</li>
-<li>Removed the attribution line beneath the map; credits remain in boundary assets and THIRD_PARTY_NOTICES.md.</li>
-<li>Package, module and component 2.1.1; unchanged installer update-key plugin 2.0.0. Upgrade existing Transport Accounting 2.x installations in place.</li>
-<li>JavaScript regression tests and package integrity checks pass. PHP runtime and live Joomla/Minimax verification remain pending.</li>
+<li><strong>Security fix:</strong> frontend AJAX requests now require a logged-in Joomla user whose access levels include a published site Transport Accounting module, in addition to a valid session token. Previously guests could read, change and delete customer, invoice and draft data through <code>com_ajax</code>. All 2.x sites should update.</li>
+<li>Unauthorised requests are refused with HTTP 403. Staff who already see the module keep working without configuration changes.</li>
+<li>Package, module and component 2.1.2; unchanged installer update-key plugin 2.0.0. Upgrade existing Transport Accounting 2.x installations in place.</li>
+<li>PHP syntax checks, a stubbed authorization test and JavaScript regression tests pass. Live Joomla verification remains pending.</li>
 </ul></div></div>
 <p class="mt-3 mb-0">For the complete historical changelog, see <code><a href="https://github.com/Darko-F/Route-calculation-help-for-accounting/blob/main/VERSION_SUMMARY.md">VERSION_SUMMARY.md</a></code> in the source repository.</p>
 </section>
@@ -627,7 +625,7 @@
 <dd class="col-sm-9">GNU General Public License version 2 or later. See <code><a href="https://github.com/Darko-F/Route-calculation-help-for-accounting/blob/main/LICENSE">LICENSE</a></code> and <code><a href="https://github.com/Darko-F/Route-calculation-help-for-accounting/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a></code>.</dd>
 <dd class="col-sm-9"></dd>
 <dt class="col-sm-3">Documentation basis</dt>
-<dd class="col-sm-9">Source tree and manifests for Transport Accounting 2.1.1, reviewed 14 October 2026.</dd>
+<dd class="col-sm-9">Source tree and manifests for Transport Accounting 2.1.2, reviewed 16 December 2026.</dd>
 </dl>
 </section>
 </div>
