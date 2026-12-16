@@ -1,10 +1,10 @@
 <header class="bg-dark text-white py-5 border-bottom border-primary border-4">
 <div class="container-xl">
 <div class="row align-items-center g-4">
-<div class="col-lg-9"><span class="badge text-bg-primary mb-3">Suite 2.1.0</span>
+<div class="col-lg-9"><span class="badge text-bg-primary mb-3">Suite 2.1.2</span>
 <h1 class="display-5 fw-bold">Transport Accounting – Route, Country VAT &amp; Invoice Calculator</h1>
 <p class="lead mb-2">Installation, configuration, daily use, administration, updates and technical reference</p>
-<p class="text-white-50 mb-0">Joomla 6 extension suite · Module 2.1.0 · Component 2.1.0 · Update-key plugin 2.0.0</p>
+<p class="text-white-50 mb-0">Joomla 6 extension suite · Module 2.1.2 · Component 2.1.2 · Update-key plugin 2.0.0</p>
 </div>
 <div class="col-lg-3 text-lg-end no-print"><button class="btn btn-outline-light" type="button">Print / Save as PDF</button></div>
 </div>
@@ -85,7 +85,7 @@
 </tr>
 <tr>
 <th>Joomla user access</th>
-<td>A restricted frontend menu/module access level is strongly recommended. Administrator users need component ACL rights appropriate to their work.</td>
+<td>A restricted frontend menu/module access level is required: frontend data requests are allowed only for logged-in users who hold the access level of a published Transport Accounting module (2.1.2 and later). Administrator users need component ACL rights appropriate to their work.</td>
 </tr>
 </tbody>
 </table>
@@ -98,7 +98,7 @@
 <ol class="list-group list-group-numbered mb-4">
 <li class="list-group-item">Back up the Joomla files and database.</li>
 <li class="list-group-item">In Joomla Administrator open <strong>System → Install → Extensions</strong>.</li>
-<li class="list-group-item">Upload <a href="https://shop.topoweryou.com/joomla-extensions/route-calculation-help-accounting"><code>pkg_transport_accounting_v2.1.0.zip</code></a>. Use the combined package ZIP, not an enclosed individual extension ZIP.</li>
+<li class="list-group-item">Upload <a href="https://shop.topoweryou.com/joomla-extensions/route-calculation-help-accounting"><code>pkg_transport_accounting_v2.1.2.zip</code></a>. Use the combined package ZIP, not an enclosed individual extension ZIP.</li>
 <li class="list-group-item">Open <strong>Components → Transport Accounting → Options</strong> and configure the shared settings.</li>
 <li class="list-group-item">Open <strong>Content → Site Modules</strong>, create or open <em>Transport Accounting</em>, assign a position and restricted access level, then publish it on the intended menu item.</li>
 <li class="list-group-item">If subscribed to updates, enable and configure the installer update-key plugin.</li>
@@ -252,7 +252,7 @@
 </div>
 </section>
 <section id="calculator" class="doc-section mb-5">
-<h2 class="border-bottom pb-2">6. Calculator workflow</h2><p>Fast mode and its fallback use the official GURS Slovenia boundary dated 24 November 2025: 31,071 vertices including polygon holes. Attribution and CC BY 4.0 links appear below the map and in THIRD_PARTY_NOTICES.md. Tests cover Koper and a sampled Ljubljana–Koper corridor; the exact live Google route still needs verification.</p>
+<h2 class="border-bottom pb-2">6. Calculator workflow</h2><p>Fast mode and its fallback use the official GURS Slovenia boundary dated 24 November 2025: 31,071 vertices including polygon holes. Attribution and CC BY 4.0 links are included in THIRD_PARTY_NOTICES.md. Tests cover Koper and a sampled Ljubljana–Koper corridor; the exact live Google route still needs verification.</p>
 <h3 class="h5 mt-4">Route input</h3>
 <ol>
 <li>Enter pickup and drop-off using Google Places suggestions.</li>
@@ -297,7 +297,7 @@
 <h3 class="h5 mt-4">Customers</h3>
 <p>Customer records store the name, optional unique customer code, address, postcode, city, two-letter country code, VAT ID and reusable message/configuration details. The name is required. The code can be empty for local storage, but Minimax export requires a current valid code.</p>
 <ul>
-<li>The customer code is unique when non-empty and can be generated from the VAT ID or edited.</li>
+<li>New customers receive the next available TUV code, starting at <code>TUV000001</code>. The server checks saved application customers again on save and retries concurrent code collisions. Entering a VAT ID replaces the automatic code with its digits; manual edits and loaded customer codes retain their existing behavior. Clearing VAT on a new customer restores a sequential suggestion. Codes held only in Minimax must be checked separately.</li>
 <li>For Minimax, use no more than 10 characters from <code>A–Z</code>, <code>a–z</code>, digits, <code>#</code>, period, underscore and hyphen.</li>
 <li>Use <strong>Customers</strong> to search and paginate saved customers (25/50/100 per page).</li>
 <li>Deleting a customer does not delete historical documents. Document payloads preserve their issued customer snapshot.</li>
@@ -409,7 +409,7 @@
 <div class="card h-100 border-danger">
 <div class="card-body">
 <h3 class="h5 text-danger">Restrict frontend access</h3>
-<p class="mb-0">Frontend AJAX writes validate Joomla session tokens, but the calculator is a staff application. Apply a Joomla Registered/Special/custom access level to both its menu item and module. Do not publish it to Guest/Public users.</p>
+<p class="mb-0">The calculator is a staff application. Apply a Joomla Registered/Special/custom access level to both its menu item and module, and do not publish any instance to Guest/Public users. Since 2.1.2, frontend AJAX requests require a valid session token and a logged-in user whose access levels include a published site Transport Accounting module; any such instance grants access to customer and invoice data, so keep every instance restricted.</p>
 </div>
 </div>
 </div>
@@ -537,7 +537,7 @@
 <h3 class="h5">Runtime architecture</h3>
 <p>The module template embeds <code>media/calculator.html</code> in an iframe, injects translated strings and selected configuration, and supplies a Joomla <code>com_ajax</code> URL plus session token. Google Maps performs route/place work in the browser. PDF and Minimax XML generation also occur in the browser. Customer/document persistence uses JSON POST requests to the module helper.</p>
 <h3 class="h5">Frontend AJAX operations</h3>
-<p><code>saveCustomer</code>, <code>saveInvoice</code>, <code>updateInvoice</code>, <code>nextInvoiceNumber</code>, <code>addDraftLine</code>, <code>listDraftLines</code>, <code>deleteDraftLine</code>, <code>clearDraftLines</code>, <code>loadCustomer</code>, <code>listCustomers</code> and <code>listInvoices</code>. Public/module invoice deletion is intentionally disabled; use the administrator component.</p>
+<p><code>saveCustomer</code>, <code>nextCustomerCode</code>, <code>saveInvoice</code>, <code>updateInvoice</code>, <code>nextInvoiceNumber</code>, <code>addDraftLine</code>, <code>listDraftLines</code>, <code>deleteDraftLine</code>, <code>clearDraftLines</code>, <code>loadCustomer</code>, <code>listCustomers</code> and <code>listInvoices</code>. Public/module invoice deletion is intentionally disabled; use the administrator component.</p>
 <h3 class="h5">Database tables</h3>
 <div class="table-responsive">
 <table class="table table-bordered bg-white">
@@ -599,14 +599,12 @@
 <section id="changelog" class="doc-section mb-5">
 <h2 class="border-bottom pb-2">16. Current release notes</h2>
 <div class="card shadow-sm">
-<div class="card-header d-flex justify-content-between"><strong>package 2.1.0 — 9 September 2026</strong><span class="badge text-bg-success">Current</span></div>
+<div class="card-header d-flex justify-content-between"><strong>package 2.1.2 — 16 December 2026</strong><span class="badge text-bg-danger">Security update</span></div>
 <div class="card-body"><ul class="mb-0">
-<li>Added saved advances, configurable DDV, invoice-local AV XML names and final invoice deductions.</li>
-<li>Added per-invoice XML actions in administrator and frontend, specific account errors, Slovenian translations and versioned export scripts.</li>
-<li>Allowed final exports before service and removed the large bottom XML button.</li>
-<li>Updated Slovenia Fast/fallback boundaries to official GURS data with holes and attribution.</li>
-<li>Package, module and component 2.1.0; unchanged installer update-key plugin 2.0.0. Upgrade 2.0.0 in place; old pre-rename identifiers still require manual migration.</li>
-<li>Automated export, payment and boundary checks plus Minimax XSD validation pass. Live Joomla and Minimax import remain unverified.</li>
+<li><strong>Security fix:</strong> frontend AJAX requests now require a logged-in Joomla user whose access levels include a published site Transport Accounting module, in addition to a valid session token. Previously guests could read, change and delete customer, invoice and draft data through <code>com_ajax</code>. All 2.x sites should update.</li>
+<li>Unauthorised requests are refused with HTTP 403. Staff who already see the module keep working without configuration changes.</li>
+<li>Package, module and component 2.1.2; unchanged installer update-key plugin 2.0.0. Upgrade existing Transport Accounting 2.x installations in place.</li>
+<li>PHP syntax checks, a stubbed authorization test and JavaScript regression tests pass. Live Joomla verification remains pending.</li>
 </ul></div></div>
 <p class="mt-3 mb-0">For the complete historical changelog, see <code><a href="https://github.com/Darko-F/Route-calculation-help-for-accounting/blob/main/VERSION_SUMMARY.md">VERSION_SUMMARY.md</a></code> in the source repository.</p>
 </section>
@@ -627,7 +625,7 @@
 <dd class="col-sm-9">GNU General Public License version 2 or later. See <code><a href="https://github.com/Darko-F/Route-calculation-help-for-accounting/blob/main/LICENSE">LICENSE</a></code> and <code><a href="https://github.com/Darko-F/Route-calculation-help-for-accounting/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a></code>.</dd>
 <dd class="col-sm-9"></dd>
 <dt class="col-sm-3">Documentation basis</dt>
-<dd class="col-sm-9">Source tree and manifests for Transport Accounting 2.1.0, reviewed 9 September 2026.</dd>
+<dd class="col-sm-9">Source tree and manifests for Transport Accounting 2.1.2, reviewed 16 December 2026.</dd>
 </dl>
 </section>
 </div>
